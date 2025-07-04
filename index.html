@@ -1,0 +1,1758 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Magalini Medica - Clima</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            color: #333;
+            overflow-x: auto;
+        }
+
+        .dashboard-container {
+            max-width: 1600px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .header {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            padding: 25px;
+            border-radius: 15px;
+            margin-bottom: 30px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+        }
+
+        .header h1 {
+            color: #2c3e50;
+            margin-bottom: 15px;
+            font-size: 2.2rem;
+            font-weight: 600;
+        }
+
+        .connection-status {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+
+        .broker-status {
+            padding: 8px 16px;
+            border-radius: 8px;
+            font-weight: 500;
+            background: #f8fafc;
+            color: #64748b;
+            border: 1px solid #e2e8f0;
+        }
+
+        .broker-status.connected {
+            background: #d1fae5;
+            color: #065f46;
+            border-color: #10b981;
+        }
+
+        .broker-status.disconnected {
+            background: #fecaca;
+            color: #991b1b;
+            border-color: #ef4444;
+        }
+
+        .broker-status.connecting {
+            background: #fef3c7;
+            color: #92400e;
+            border-color: #f59e0b;
+        }
+
+        .console-btn {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            padding: 8px 16px;
+            cursor: pointer;
+            font-size: 0.85rem;
+            font-weight: 500;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .console-btn:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
+        }
+
+        .console-btn.active {
+            background: linear-gradient(135deg, #4a90e2, #2980b9);
+            box-shadow: 0 2px 8px rgba(74, 144, 226, 0.3);
+        }
+
+        .floors-container {
+            display: grid;
+            gap: 30px;
+        }
+
+        .floor-section {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+        }
+
+        .floor-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 25px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid #f1f3f4;
+        }
+
+        .floor-title {
+            font-size: 1.5rem;
+            font-weight: 600;
+            color: #2c3e50;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .floor-stats {
+            display: flex;
+            gap: 20px;
+            font-size: 0.9rem;
+            color: #64748b;
+        }
+
+        .stat-item {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .rooms-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+            gap: 20px;
+        }
+
+        .room-card {
+            background: linear-gradient(135deg, #f8fafc, #f1f5f9);
+            border: 2px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 20px;
+            transition: all 0.3s ease;
+            position: relative;
+            display: grid;
+            grid-template-columns: 1fr;
+            grid-template-rows: auto auto auto auto;
+            gap: 15px;
+            min-height: 280px;
+        }
+
+        .room-card:hover {
+            border-color: #667eea;
+            background: linear-gradient(135deg, #f0f9ff, #e0f2fe);
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(102, 126, 234, 0.15);
+        }
+
+        .room-card.on {
+            border-color: #10b981;
+            background: linear-gradient(135deg, #ecfdf5, #d1fae5);
+        }
+
+        .room-card.off {
+            border-color: #e5e7eb;
+            background: linear-gradient(135deg, #f9fafb, #f3f4f6);
+            opacity: 0.7;
+        }
+
+        .room-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .room-name-status {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex: 1;
+        }
+
+        .room-name {
+            font-weight: 600;
+            color: #1e293b;
+            font-size: 1.1rem;
+        }
+
+        .fancoil-status {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 6px 12px;
+            border-radius: 6px;
+            font-size: 0.8rem;
+            font-weight: 500;
+        }
+
+        .fancoil-status.on {
+            background: #dcfce7;
+            color: #166534;
+        }
+
+        .fancoil-status.off {
+            background: #f3f4f6;
+            color: #6b7280;
+        }
+
+        .fancoil-status.error {
+            background: #fecaca;
+            color: #991b1b;
+        }
+
+        .schedule-btn-header {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            border: none;
+            border-radius: 6px;
+            padding: 6px 12px;
+            cursor: pointer;
+            font-size: 0.8rem;
+            font-weight: 500;
+            transition: all 0.2s ease;
+            flex-shrink: 0;
+            margin-left: 10px;
+        }
+
+        .schedule-btn-header:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
+        }
+
+        .temperature-display {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 8px 12px;
+            background: rgba(255, 255, 255, 0.5);
+            border-radius: 6px;
+            margin-bottom: 15px;
+        }
+
+        .temp-value {
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: #1e293b;
+        }
+
+        .temp-unit {
+            font-size: 0.9rem;
+            color: #64748b;
+        }
+
+        .schedule-controls {
+            display: grid;
+            gap: 15px;
+        }
+
+        .date-time-row {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            margin-top: 15px;
+            justify-content: space-between;
+        }
+
+        .date-time-row .control-group {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .control-group label {
+            font-size: 0.8rem;
+            font-weight: 500;
+            color: #64748b;
+            text-align: center;
+        }
+
+        .control-input {
+            padding: 8px 12px;
+            border: 1px solid #d1d5db;
+            border-radius: 6px;
+            font-size: 0.9rem;
+            transition: all 0.2s ease;
+            min-width: 80px;
+        }
+
+        .control-input[type="date"] {
+            width: 100%;
+            min-width: 0;
+        }
+
+        .control-input[type="time"], .time-select {
+            width: 100%;
+            min-width: 0;
+            cursor: pointer;
+        }
+
+        .time-select {
+            appearance: none;
+            background-image: url("data:image/svg+xml;charset=UTF-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6,9 12,15 18,9'%3E%3C/polyline%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 8px center;
+            background-size: 16px;
+            padding-right: 35px;
+        }
+
+        .control-input[type="time"]::-webkit-calendar-picker-indicator {
+            cursor: pointer;
+        }
+
+        .control-input:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .action-selector {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 6px;
+        }
+
+        .radio-option {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 3px;
+            padding: 4px 6px;
+            border: 1px solid #e2e8f0;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            font-size: 0.7rem;
+            text-align: center;
+            min-width: 0;
+        }
+
+        .radio-option .radio-label {
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            font-size: 0.65rem;
+        }
+
+        .radio-option:hover {
+            background: #f8fafc;
+            border-color: #667eea;
+        }
+
+        .radio-option input[type="radio"] {
+            margin: 0;
+        }
+
+        .radio-option input[type="radio"]:checked + .radio-label {
+            font-weight: 600;
+        }
+
+        .radio-option:has(input[type="radio"]:checked) {
+            background: #f0f9ff;
+            border-color: #3b82f6;
+        }
+
+        .action-row {
+            margin-top: 10px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .action-row .control-group {
+            width: 100%;
+        }
+
+        .control-group label {
+            font-size: 0.75rem;
+            font-weight: 500;
+            color: #64748b;
+            text-align: center;
+            margin-bottom: 4px;
+        }
+
+        .btn {
+            padding: 6px 12px;
+            border: none;
+            border-radius: 6px;
+            font-size: 0.75rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+            white-space: nowrap;
+            width: 100%;
+            margin-top: 6px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
+        }
+
+        .btn-primary:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        .notification {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            padding: 15px 25px;
+            border-radius: 8px;
+            color: white;
+            font-weight: 500;
+            z-index: 1001;
+            transform: translateX(400px);
+            transition: transform 0.3s ease;
+            max-width: 300px;
+        }
+
+        .notification.show {
+            transform: translateX(0);
+        }
+
+        .notification.success {
+            background: linear-gradient(135deg, #10b981, #059669);
+        }
+
+        .notification.error {
+            background: linear-gradient(135deg, #ef4444, #dc2626);
+        }
+
+        .notification.info {
+            background: linear-gradient(135deg, #3b82f6, #1d4ed8);
+        }
+
+        .notification.warning {
+            background: linear-gradient(135deg, #f59e0b, #d97706);
+        }
+
+        @media (max-width: 768px) {
+            .rooms-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .date-time-row {
+                flex-direction: column;
+                gap: 10px;
+            }
+            
+            .date-time-row .control-group {
+                width: 100%;
+            }
+            
+            .header h1 {
+                font-size: 1.8rem;
+            }
+
+            .room-header {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 10px;
+            }
+
+            .room-name-status {
+                width: 100%;
+                justify-content: space-between;
+            }
+
+            .schedule-btn-header {
+                margin-left: 0;
+                align-self: flex-end;
+            }
+        }
+
+        @media (max-width: 400px) {
+            .action-selector {
+                gap: 3px;
+            }
+            
+            .radio-option {
+                padding: 3px 4px;
+                font-size: 0.65rem;
+                gap: 2px;
+            }
+            
+            .radio-option .radio-label {
+                font-size: 0.6rem;
+            }
+            
+            .btn {
+                padding: 5px 10px;
+                font-size: 0.7rem;
+            }
+
+            .room-card {
+                padding: 15px;
+            }
+
+            .control-group label {
+                font-size: 0.7rem;
+                margin-bottom: 3px;
+            }
+        }
+
+        @media (max-width: 1200px) and (min-width: 401px) {
+            .radio-option {
+                padding: 3px 5px;
+                font-size: 0.68rem;
+            }
+            
+            .radio-option .radio-label {
+                font-size: 0.62rem;
+            }
+        }
+
+        /* Console integrata */
+        .console-container {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            width: 600px;
+            max-width: 90vw;
+            height: 400px;
+            background: rgba(30, 30, 30, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 12px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+            display: none;
+            flex-direction: column;
+            z-index: 1000;
+            transition: all 0.3s ease;
+        }
+
+        .console-container.show {
+            display: flex;
+        }
+
+        .console-header {
+            background: rgba(50, 50, 50, 0.9);
+            padding: 12px 15px;
+            border-radius: 12px 12px 0 0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            cursor: move;
+        }
+
+        .console-title {
+            color: #27ae60;
+            font-weight: 600;
+            font-size: 0.9em;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .console-controls {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .console-control-btn {
+            background: none;
+            border: none;
+            color: #bbb;
+            cursor: pointer;
+            font-size: 1.2em;
+            padding: 4px 8px;
+            border-radius: 4px;
+            transition: all 0.2s ease;
+        }
+
+        .console-control-btn:hover {
+            background: rgba(255, 255, 255, 0.1);
+            color: white;
+        }
+
+        .console-clear {
+            font-size: 0.8em;
+            background: rgba(231, 76, 60, 0.2);
+            color: #e74c3c;
+            padding: 4px 10px;
+            border: 1px solid #e74c3c;
+            border-radius: 4px;
+        }
+
+        .console-clear:hover {
+            background: rgba(231, 76, 60, 0.3);
+        }
+
+        .console-body {
+            flex: 1;
+            overflow-y: auto;
+            padding: 15px;
+            font-family: 'Consolas', 'Monaco', monospace;
+            font-size: 0.85em;
+            line-height: 1.5;
+        }
+
+        .console-log {
+            margin-bottom: 8px;
+            padding: 4px 8px;
+            border-radius: 4px;
+            word-wrap: break-word;
+        }
+
+        .console-log.info {
+            color: #3498db;
+            background: rgba(52, 152, 219, 0.1);
+        }
+
+        .console-log.success {
+            color: #27ae60;
+            background: rgba(39, 174, 96, 0.1);
+        }
+
+        .console-log.warning {
+            color: #f39c12;
+            background: rgba(243, 156, 18, 0.1);
+        }
+
+        .console-log.error {
+            color: #e74c3c;
+            background: rgba(231, 76, 60, 0.1);
+        }
+
+        .console-log.mqtt {
+            color: #9b59b6;
+            background: rgba(155, 89, 182, 0.1);
+            border-left: 3px solid #9b59b6;
+        }
+
+        .console-timestamp {
+            color: #7f8c8d;
+            font-size: 0.9em;
+            margin-right: 8px;
+        }
+    </style>
+    
+    <!-- Paho MQTT JavaScript Client -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/paho-mqtt/1.0.1/mqttws31.min.js"></script>
+</head>
+<body>
+    <div class="dashboard-container">
+        <div class="header">
+            <h1>🌡️ Magalini Medica - Clima</h1>
+            <div class="connection-status">
+                <div class="broker-status disconnected" id="brokerStatus">
+                    <strong>Stato MQTT:</strong> <span id="brokerStatusText">Disconnesso</span>
+                </div>
+                <button class="console-btn" id="consoleBtn">
+                    🖥️ Console
+                </button>
+            </div>
+        </div>
+
+        <div class="floors-container">
+            <div class="floor-section">
+                <div class="floor-header">
+                    <div class="floor-title">🏢 Piano Terra</div>
+                    <div class="floor-stats">
+                        <div class="stat-item">
+                            <span>Locali:</span>
+                            <strong id="ptTotal">0</strong>
+                        </div>
+                        <div class="stat-item">
+                            <span>Attivi:</span>
+                            <strong id="ptActive">0</strong>
+                        </div>
+                        <div class="stat-item">
+                            <span>Temp. Media:</span>
+                            <strong id="ptAvgTemp">--°C</strong>
+                        </div>
+                    </div>
+                </div>
+                <div class="rooms-grid" id="pianoTerraRooms"></div>
+            </div>
+
+            <div class="floor-section">
+                <div class="floor-header">
+                    <div class="floor-title">🏘️ Piano Interrato</div>
+                    <div class="floor-stats">
+                        <div class="stat-item">
+                            <span>Locali:</span>
+                            <strong id="piTotal">0</strong>
+                        </div>
+                        <div class="stat-item">
+                            <span>Attivi:</span>
+                            <strong id="piActive">0</strong>
+                        </div>
+                        <div class="stat-item">
+                            <span>Temp. Media:</span>
+                            <strong id="piAvgTemp">--°C</strong>
+                        </div>
+                    </div>
+                </div>
+                <div class="rooms-grid" id="pianoInterratoRooms"></div>
+            </div>
+
+            <div class="floor-section">
+                <div class="floor-header">
+                    <div class="floor-title">🏋️ Palestra</div>
+                    <div class="floor-stats">
+                        <div class="stat-item">
+                            <span>Locali:</span>
+                            <strong id="paTotal">0</strong>
+                        </div>
+                        <div class="stat-item">
+                            <span>Attivi:</span>
+                            <strong id="paActive">0</strong>
+                        </div>
+                        <div class="stat-item">
+                            <span>Temp. Media:</span>
+                            <strong id="paAvgTemp">--°C</strong>
+                        </div>
+                    </div>
+                </div>
+                <div class="rooms-grid" id="palestraRooms"></div>
+            </div>
+
+            <div class="floor-section">
+                <div class="floor-header">
+                    <div class="floor-title">🔥 Centrale Termica</div>
+                    <div class="floor-stats">
+                        <div class="stat-item">
+                            <span>Sistemi:</span>
+                            <strong id="ctTotal">0</strong>
+                        </div>
+                        <div class="stat-item">
+                            <span>Attivi:</span>
+                            <strong id="ctActive">0</strong>
+                        </div>
+                        <div class="stat-item">
+                            <span>Temp. Media:</span>
+                            <strong id="ctAvgTemp">--°C</strong>
+                        </div>
+                    </div>
+                </div>
+                <div class="rooms-grid" id="centraleTermicaRooms"></div>
+            </div>
+        </div>
+    </div>
+
+    <div id="notification" class="notification"></div>
+
+    <!-- Console integrata -->
+    <div class="console-container" id="consoleContainer">
+        <div class="console-header" id="consoleHeader">
+            <div class="console-title">
+                <span>🖥️</span>
+                <span>Console MQTT Magalini</span>
+            </div>
+            <div class="console-controls">
+                <button class="console-control-btn console-clear" id="consoleClear">🗑️ Pulisci</button>
+                <button class="console-control-btn" id="consoleMinimize">−</button>
+                <button class="console-control-btn" id="consoleClose">×</button>
+            </div>
+        </div>
+        <div class="console-body" id="consoleBody"></div>
+    </div>
+
+    <script>
+        // Configurazione MQTT
+        const MQTT_CONFIG = {
+            host: 'broker.emqx.io',
+            port: 8084,
+            clientId: 'magalini_medica_dashboard_' + Math.random().toString(16).substr(2, 8),
+            connected: false,
+            client: null
+        };
+
+        // Sistema Console Integrata
+        let consoleVisible = false;
+        let consoleBody;
+        let consoleContainer;
+        let consoleBtn;
+        
+        // Funzione per aggiungere log alla console
+        function addConsoleLog(type, message, isRaw = false) {
+            if (!consoleBody) return;
+            
+            const timestamp = new Date().toLocaleTimeString('it-IT');
+            const logEntry = document.createElement('div');
+            logEntry.className = `console-log ${type}`;
+            
+            if (isRaw) {
+                logEntry.innerHTML = `<span class="console-timestamp">${timestamp}</span>${message}`;
+            } else {
+                logEntry.innerHTML = `<span class="console-timestamp">${timestamp}</span>${escapeHtml(message)}`;
+            }
+            
+            consoleBody.appendChild(logEntry);
+            
+            // Auto-scroll
+            consoleBody.scrollTop = consoleBody.scrollHeight;
+            
+            // Limita a 500 log
+            while (consoleBody.children.length > 500) {
+                consoleBody.removeChild(consoleBody.firstChild);
+            }
+        }
+        
+        // Escape HTML per sicurezza
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+        
+        // Override console.log per catturare tutti i log
+        const originalConsoleLog = console.log;
+        const originalConsoleError = console.error;
+        const originalConsoleWarn = console.warn;
+        
+        console.log = function(...args) {
+            originalConsoleLog.apply(console, args);
+            const message = args.map(arg => {
+                if (typeof arg === 'object') {
+                    return JSON.stringify(arg, null, 2);
+                }
+                return String(arg);
+            }).join(' ');
+            
+            // Determina il tipo di log
+            let type = 'info';
+            if (message.includes('✅')) type = 'success';
+            else if (message.includes('❌')) type = 'error';
+            else if (message.includes('⚠️')) type = 'warning';
+            else if (message.includes('📥') || message.includes('📤') || message.includes('MQTT')) type = 'mqtt';
+            
+            addConsoleLog(type, message);
+        };
+        
+        console.error = function(...args) {
+            originalConsoleError.apply(console, args);
+            const message = args.join(' ');
+            addConsoleLog('error', message);
+        };
+        
+        console.warn = function(...args) {
+            originalConsoleWarn.apply(console, args);
+            const message = args.join(' ');
+            addConsoleLog('warning', message);
+        };
+
+        // Topic MQTT
+        const TOPICS = {
+            SCHEDULE_SET: 'magalini/fancoil/schedule/set',
+            SYSTEM_COMMAND: 'magalini/system/command',
+            FANCOIL_STATUS: 'magalini/fancoil/status/',
+            SYSTEM_STATUS: 'magalini/system/status',
+            TEMPERATURE: 'magalini/fancoil/temperature/',
+            WEEKLY_SCHEDULE: 'magalini/fancoil/weekly_schedule/',
+            WEEKLY_REQUEST: 'magalini/fancoil/weekly_schedule/request'
+        };
+
+        // Configurazione rooms
+        let rooms = {
+            pianoTerra: [
+                { id: 'ufficio', name: 'Ufficio', status: 'off', temperature: null },
+                { id: 'atrio', name: 'Atrio', status: 'off', temperature: null },
+                { id: 'ambulatorio01', name: 'Ambulatorio 01', status: 'off', temperature: null },
+                { id: 'ambulatori0204', name: 'Ambulatori 02-04', status: 'off', temperature: null },
+                { id: 'ambulatorio05', name: 'Ambulatorio 05', status: 'off', temperature: null },
+                { id: 'ambulatorio06', name: 'Ambulatorio 06', status: 'off', temperature: null },
+                { id: 'ambulatorio07', name: 'Ambulatorio 07', status: 'off', temperature: null },
+                { id: 'ambulatorio08', name: 'Ambulatorio 08', status: 'off', temperature: null },
+                { id: 'ambulatorio09', name: 'Ambulatorio 09', status: 'off', temperature: null }
+            ],
+            pianoInterrato: [
+                { id: 'ambulatorio11', name: 'Ambulatorio 11', status: 'off', temperature: null },
+                { id: 'ambulatorio12', name: 'Ambulatorio 12', status: 'off', temperature: null },
+                { id: 'ambulatorio13', name: 'Ambulatorio 13', status: 'off', temperature: null },
+                { id: 'ambulatorio14', name: 'Ambulatorio 14', status: 'off', temperature: null }
+            ],
+            palestra: [
+                { id: 'palestra', name: 'Palestra', status: 'off', temperature: null },
+                { id: 'sala_attesa', name: 'Sala Attesa', status: 'off', temperature: null },
+                { id: 'corridoio', name: 'Corridoio', status: 'off', temperature: null },
+                { id: 'bagno_femminile', name: 'Bagno Femminile', status: 'off', temperature: null },
+                { id: 'bagno_maschile', name: 'Bagno Maschile', status: 'off', temperature: null },
+                { id: 'risonanza', name: 'Risonanza', status: 'off', temperature: null }
+            ],
+            centraleTermica: [
+                { id: 'sanitari', name: 'Sanitari', status: 'off', temperature: null },
+                { id: 'spogliatoi', name: 'Spogliatoi', status: 'off', temperature: null },
+                { id: 'appartamento', name: 'Appartamento', status: 'off', temperature: null },
+                { id: 'cta', name: 'CTA', status: 'off', temperature: null }
+            ]
+        };
+
+        // Genera opzioni per gli orari (ogni 15 minuti)
+        function generateTimeOptions() {
+            let options = '';
+            for (let hour = 0; hour < 24; hour++) {
+                for (let minute = 0; minute < 60; minute += 15) {
+                    const hourStr = hour.toString().padStart(2, '0');
+                    const minuteStr = minute.toString().padStart(2, '0');
+                    const timeValue = `${hourStr}:${minuteStr}`;
+                    options += `<option value="${timeValue}">${timeValue}</option>`;
+                }
+            }
+            return options;
+        }
+
+        // Inizializzazione dashboard
+        function initializeDashboard() {
+            console.log('🚀 Inizializzazione Magalini Medica - Clima...');
+            addConsoleLog('success', '🚀 Console MQTT Magalini inizializzata');
+            addConsoleLog('info', '📡 In attesa di connessione a broker.emqx.io...');
+            addConsoleLog('info', '🔧 Configurazione: broker.emqx.io:8084 (WebSocket Sicuro SSL/TLS)');
+            renderRooms();
+            connectMQTT();
+            updateStatistics();
+        }
+
+        // Connessione MQTT reale
+        function connectMQTT() {
+            updateMQTTStatus('connecting', 'Connessione in corso...');
+            
+            try {
+                // Crea client MQTT
+                MQTT_CONFIG.client = new Paho.MQTT.Client(
+                    MQTT_CONFIG.host, 
+                    MQTT_CONFIG.port, 
+                    MQTT_CONFIG.clientId
+                );
+                
+                // Callback per disconnessione
+                MQTT_CONFIG.client.onConnectionLost = function(responseObject) {
+                    if (responseObject.errorCode !== 0) {
+                        console.log("❌ Connessione MQTT persa:", responseObject.errorMessage);
+                        MQTT_CONFIG.connected = false;
+                        updateMQTTStatus('disconnected', 'Connessione persa: ' + responseObject.errorMessage);
+                        
+                        // Tenta riconnessione dopo 5 secondi
+                        setTimeout(() => {
+                            if (!MQTT_CONFIG.connected) {
+                                connectMQTT();
+                            }
+                        }, 5000);
+                    }
+                };
+                
+                // Callback per messaggi ricevuti
+                MQTT_CONFIG.client.onMessageArrived = function(message) {
+                    console.log("📥 Messaggio MQTT ricevuto:", message.destinationName, message.payloadString);
+                    handleMQTTMessage(message.destinationName, message.payloadString);
+                };
+                
+                // Opzioni di connessione
+                const connectOptions = {
+                    onSuccess: function() {
+                        console.log("✅ MQTT connesso a", MQTT_CONFIG.host);
+                        MQTT_CONFIG.connected = true;
+                        updateMQTTStatus('connected', 'Connesso a ' + MQTT_CONFIG.host);
+                        
+                        // Sottoscrivi ai topic necessari
+                        subscribeToTopics();
+                    },
+                    onFailure: function(message) {
+                        console.log("❌ Connessione MQTT fallita:", message.errorMessage);
+                        MQTT_CONFIG.connected = false;
+                        updateMQTTStatus('disconnected', 'Errore: ' + message.errorMessage);
+                        
+                        // Riprova dopo 10 secondi
+                        setTimeout(connectMQTT, 10000);
+                    },
+                    timeout: 10,
+                    keepAliveInterval: 60,
+                    cleanSession: true,
+                    useSSL: true
+                };
+                
+                // Connetti
+                MQTT_CONFIG.client.connect(connectOptions);
+                
+            } catch (error) {
+                console.error("❌ Errore inizializzazione MQTT:", error);
+                updateMQTTStatus('disconnected', 'Errore inizializzazione');
+            }
+        }
+
+        // Sottoscrivi ai topic necessari
+        function subscribeToTopics() {
+            const topics = [
+                TOPICS.FANCOIL_STATUS + '+',
+                TOPICS.TEMPERATURE + '+',
+                TOPICS.WEEKLY_SCHEDULE + '+',
+                TOPICS.SYSTEM_STATUS
+            ];
+
+            topics.forEach(topic => {
+                try {
+                    MQTT_CONFIG.client.subscribe(topic);
+                    console.log("✅ Sottoscritto a:", topic);
+                } catch (error) {
+                    console.error("❌ Errore sottoscrizione a", topic, error);
+                }
+            });
+        }
+
+        // Gestisce messaggi MQTT ricevuti
+        function handleMQTTMessage(topic, payload) {
+            try {
+                console.log('=====================================');
+                console.log('📥 NUOVO MESSAGGIO MQTT');
+                console.log('📍 Topic:', topic);
+                console.log('📄 Payload:', payload);
+                console.log('=====================================');
+                
+                const message = JSON.parse(payload);
+                
+                if (topic.includes('/status/')) {
+                    // Aggiorna stato fancoil
+                    const roomId = topic.split('/').pop();
+                    handleFancoilStatus(roomId, message);
+                } else if (topic.includes('/temperature/')) {
+                    // Aggiorna temperatura
+                    const roomId = topic.split('/').pop();
+                    handleTemperatureUpdate(roomId, message);
+                } else if (topic.includes('/weekly_schedule/')) {
+                    // Gestisci orari settimanali
+                    const roomId = topic.split('/').pop();
+                    console.log("📅 Orari settimanali ricevuti per", roomId, message);
+                } else if (topic === TOPICS.SYSTEM_STATUS) {
+                    // Aggiorna stato sistema
+                    console.log("📊 Stato sistema:", message);
+                }
+            } catch (error) {
+                console.error("❌ Errore parsing messaggio MQTT:", error, payload);
+            }
+        }
+
+        // Gestisce aggiornamenti stato fancoil
+        function handleFancoilStatus(roomId, data) {
+            const room = findRoomById(roomId);
+            if (room) {
+                room.status = data.status;
+                room.mode = data.mode || 'undefined';
+                room.lastUpdate = new Date();
+                
+                updateRoomCard(roomId, room);
+                updateStatistics();
+                
+                // Log con modalità
+                const modeText = {
+                    'manual': 'MANUALE',
+                    'auto': 'AUTOMATICO',
+                    'undefined': 'NON DEFINITO'
+                }[room.mode] || room.mode;
+                
+                console.log(`📡 ${room.name}: ${data.status.toUpperCase()} (${modeText})`);
+            }
+        }
+
+        // Gestisce aggiornamenti temperature
+        function handleTemperatureUpdate(roomId, data) {
+            const room = findRoomById(roomId);
+            if (room && data.temperature !== undefined) {
+                room.temperature = parseFloat(data.temperature);
+                updateRoomCard(roomId, room);
+                updateStatistics();
+                
+                console.log(`🌡️ ${room.name}: ${room.temperature}°C`);
+            }
+        }
+
+        // Aggiorna stato MQTT nella UI
+        function updateMQTTStatus(status, text) {
+            try {
+                const brokerStatusElement = document.getElementById('brokerStatusText');
+                const brokerElement = document.getElementById('brokerStatus');
+                
+                if (!brokerStatusElement || !brokerElement) {
+                    console.error('Elementi broker status non trovati');
+                    return;
+                }
+                
+                brokerElement.className = 'broker-status ' + status;
+                brokerStatusElement.textContent = text;
+                
+                if (status === 'connected') {
+                    brokerStatusElement.textContent += ' - ' + new Date().toLocaleTimeString();
+                }
+            } catch (error) {
+                console.error('Errore updateMQTTStatus:', error);
+            }
+        }
+
+        // Invia programmazione via MQTT
+        function sendSchedule(roomId) {
+            if (!MQTT_CONFIG.connected || !MQTT_CONFIG.client) {
+                showNotification('❌ MQTT non connesso', 'error');
+                return;
+            }
+
+            try {
+                const date = document.getElementById(`date_${roomId}`).value;
+                const startTime = document.getElementById(`startTime_${roomId}`).value;
+                const endTime = document.getElementById(`endTime_${roomId}`).value;
+                
+                // Validazione campi obbligatori
+                const missingFields = [];
+                if (!date || date.trim() === '') missingFields.push('Data');
+                if (!startTime || startTime.trim() === '') missingFields.push('Ora Inizio');
+                if (!endTime || endTime.trim() === '') missingFields.push('Ora Fine');
+                
+                if (missingFields.length > 0) {
+                    const roomName = getRoomName(roomId);
+                    const missingText = missingFields.join(', ');
+                    showNotification(
+                        `❌ ${roomName}: Compila ${missingText} prima di inviare!`, 
+                        'warning', 
+                        5000
+                    );
+                    highlightMissingFields(roomId, missingFields);
+                    return;
+                }
+                
+                // Validazione orario: Fine deve essere maggiore di Inizio
+                if (!validateTimeRange(startTime, endTime)) {
+                    const roomName = getRoomName(roomId);
+                    showNotification(
+                        `❌ ${roomName}: L'ora di fine deve essere maggiore dell'ora di inizio!`, 
+                        'warning', 
+                        5000
+                    );
+                    
+                    // Evidenzia i campi orario
+                    highlightTimeFields(roomId);
+                    return;
+                }
+                
+                // Ottieni azione selezionata
+                const actionRadios = document.querySelectorAll(`input[name="action_${roomId}"]`);
+                let selectedAction = 'on';
+                for (const radio of actionRadios) {
+                    if (radio.checked) {
+                        selectedAction = radio.value;
+                        break;
+                    }
+                }
+                
+                // Crea oggetto programmazione
+                const dateObj = new Date(date);
+                const schedule = {
+                    roomId: roomId,
+                    date: { 
+                        day: dateObj.getDate(), 
+                        month: dateObj.getMonth() + 1, 
+                        year: dateObj.getFullYear() 
+                    },
+                    startTime: startTime,
+                    endTime: endTime,
+                    action: selectedAction,
+                    timestamp: Date.now()
+                };
+                
+                // Invia messaggio MQTT
+                const message = new Paho.MQTT.Message(JSON.stringify(schedule));
+                message.destinationName = TOPICS.SCHEDULE_SET;
+                MQTT_CONFIG.client.send(message);
+                
+                console.log('📤 Programmazione inviata via MQTT:', schedule);
+                
+                const room = findRoomById(roomId);
+                const actionText = selectedAction === 'on' ? 'ACCENSIONE' : 'SPEGNIMENTO';
+                showNotification(
+                    `✅ ${actionText} programmato per ${room?.name || roomId}: ${schedule.date.day}/${schedule.date.month}/${schedule.date.year} ${startTime}-${endTime}`, 
+                    'success',
+                    6000
+                );
+                
+                // Reset form dopo invio
+                resetRoomForm(roomId);
+                
+            } catch (error) {
+                console.error('Errore sendSchedule:', error);
+                showNotification('❌ Errore durante l\'invio', 'error');
+            }
+        }
+
+        // Valida che l'orario di fine sia maggiore dell'orario di inizio
+        function validateTimeRange(startTime, endTime) {
+            try {
+                // Converti orari in minuti per confronto facile
+                const startMinutes = timeToMinutes(startTime);
+                const endMinutes = timeToMinutes(endTime);
+                
+                return endMinutes > startMinutes;
+            } catch (error) {
+                console.error('Errore validateTimeRange:', error);
+                return false;
+            }
+        }
+
+        // Converte orario HH:MM in minuti
+        function timeToMinutes(timeString) {
+            const [hours, minutes] = timeString.split(':').map(Number);
+            return hours * 60 + minutes;
+        }
+
+        // Evidenzia i campi orario in caso di errore
+        function highlightTimeFields(roomId) {
+            try {
+                const startTimeInput = document.getElementById(`startTime_${roomId}`);
+                const endTimeInput = document.getElementById(`endTime_${roomId}`);
+                
+                [startTimeInput, endTimeInput].forEach(input => {
+                    if (input) {
+                        input.style.borderColor = '#ef4444';
+                        input.style.boxShadow = '0 0 0 3px rgba(239, 68, 68, 0.2)';
+                        
+                        setTimeout(() => {
+                            input.style.borderColor = '#d1d5db';
+                            input.style.boxShadow = 'none';
+                        }, 3000);
+                    }
+                });
+            } catch (error) {
+                console.error('Errore highlightTimeFields:', error);
+            }
+        }
+
+        // Funzioni di utilità per validazione
+        function validateRoomInputs(roomId) {
+            try {
+                const dateInput = document.getElementById(`date_${roomId}`);
+                const startTimeInput = document.getElementById(`startTime_${roomId}`);
+                const endTimeInput = document.getElementById(`endTime_${roomId}`);
+                const submitButton = document.querySelector(`#room_${roomId} .btn-primary`);
+                
+                if (!dateInput || !startTimeInput || !endTimeInput || !submitButton) {
+                    return false;
+                }
+                
+                const hasDate = dateInput.value && dateInput.value.trim() !== '';
+                const hasStartTime = startTimeInput.value && startTimeInput.value.trim() !== '';
+                const hasEndTime = endTimeInput.value && endTimeInput.value.trim() !== '';
+                
+                // Validazione orario se entrambi sono compilati
+                let timeRangeValid = true;
+                if (hasStartTime && hasEndTime) {
+                    timeRangeValid = validateTimeRange(startTimeInput.value, endTimeInput.value);
+                }
+                
+                const isValid = hasDate && hasStartTime && hasEndTime && timeRangeValid;
+                
+                // Aggiorna aspetto del bottone
+                submitButton.disabled = false;
+                if (isValid) {
+                    submitButton.style.background = 'linear-gradient(135deg, #10b981, #059669)';
+                    submitButton.style.opacity = '1';
+                } else {
+                    submitButton.style.background = 'linear-gradient(135deg, #667eea, #764ba2)';
+                    submitButton.style.opacity = '0.8';
+                }
+                
+                // Mostra feedback visivo per orari non validi
+                if (hasStartTime && hasEndTime && !timeRangeValid) {
+                    startTimeInput.style.borderColor = '#ef4444';
+                    endTimeInput.style.borderColor = '#ef4444';
+                } else {
+                    startTimeInput.style.borderColor = '#d1d5db';
+                    endTimeInput.style.borderColor = '#d1d5db';
+                }
+                
+                return isValid;
+                
+            } catch (error) {
+                console.error('Errore validateRoomInputs:', error);
+                return false;
+            }
+        }
+
+        function setupInputListeners(roomId) {
+            try {
+                const dateInput = document.getElementById(`date_${roomId}`);
+                const startTimeInput = document.getElementById(`startTime_${roomId}`);
+                const endTimeInput = document.getElementById(`endTime_${roomId}`);
+                
+                if (dateInput) {
+                    dateInput.addEventListener('change', () => validateRoomInputs(roomId));
+                    dateInput.addEventListener('input', () => validateRoomInputs(roomId));
+                }
+                
+                if (startTimeInput) {
+                    startTimeInput.addEventListener('change', () => {
+                        validateRoomInputs(roomId);
+                        checkTimeValidation(roomId);
+                    });
+                }
+                
+                if (endTimeInput) {
+                    endTimeInput.addEventListener('change', () => {
+                        validateRoomInputs(roomId);
+                        checkTimeValidation(roomId);
+                    });
+                }
+                
+                // Validazione iniziale
+                setTimeout(() => validateRoomInputs(roomId), 100);
+                
+            } catch (error) {
+                console.error('Errore setupInputListeners:', error);
+            }
+        }
+
+        // Controlla validità orari in tempo reale
+        function checkTimeValidation(roomId) {
+            try {
+                const startTimeInput = document.getElementById(`startTime_${roomId}`);
+                const endTimeInput = document.getElementById(`endTime_${roomId}`);
+                
+                if (!startTimeInput || !endTimeInput) return;
+                
+                const startTime = startTimeInput.value;
+                const endTime = endTimeInput.value;
+                
+                if (startTime && endTime) {
+                    const isValid = validateTimeRange(startTime, endTime);
+                    
+                    if (!isValid) {
+                        // Mostra feedback immediato
+                        const roomName = getRoomName(roomId);
+                        showNotification(
+                            `⚠️ ${roomName}: Ora fine deve essere maggiore di ora inizio`, 
+                            'warning', 
+                            3000
+                        );
+                    }
+                }
+            } catch (error) {
+                console.error('Errore checkTimeValidation:', error);
+            }
+        }
+
+        function getRoomName(roomId) {
+            try {
+                const room = findRoomById(roomId);
+                return room ? room.name : roomId;
+            } catch (error) {
+                return roomId;
+            }
+        }
+
+        function highlightMissingFields(roomId, missingFields) {
+            try {
+                missingFields.forEach(fieldName => {
+                    let inputId = '';
+                    if (fieldName === 'Data') inputId = `date_${roomId}`;
+                    else if (fieldName === 'Ora Inizio') inputId = `startTime_${roomId}`;
+                    else if (fieldName === 'Ora Fine') inputId = `endTime_${roomId}`;
+                    
+                    const input = document.getElementById(inputId);
+                    if (input) {
+                        input.style.borderColor = '#ef4444';
+                        input.style.boxShadow = '0 0 0 3px rgba(239, 68, 68, 0.2)';
+                        
+                        setTimeout(() => {
+                            input.style.borderColor = '#d1d5db';
+                            input.style.boxShadow = 'none';
+                        }, 3000);
+                    }
+                });
+            } catch (error) {
+                console.error('Errore highlightMissingFields:', error);
+            }
+        }
+
+        function resetRoomForm(roomId) {
+            try {
+                const dateInput = document.getElementById(`date_${roomId}`);
+                const startTimeInput = document.getElementById(`startTime_${roomId}`);
+                const endTimeInput = document.getElementById(`endTime_${roomId}`);
+                
+                if (dateInput) dateInput.value = '';
+                if (startTimeInput) startTimeInput.value = '';
+                if (endTimeInput) endTimeInput.value = '';
+                
+                // Reset colori bordi
+                [dateInput, startTimeInput, endTimeInput].forEach(input => {
+                    if (input) {
+                        input.style.borderColor = '#d1d5db';
+                        input.style.boxShadow = 'none';
+                    }
+                });
+                
+                // Riabilita validazione
+                validateRoomInputs(roomId);
+                
+            } catch (error) {
+                console.error('Errore resetRoomForm:', error);
+            }
+        }
+
+        // Rendering UI
+        function renderRooms() {
+            renderFloorRooms('pianoTerra', 'pianoTerraRooms');
+            renderFloorRooms('pianoInterrato', 'pianoInterratoRooms');
+            renderFloorRooms('palestra', 'palestraRooms');
+            renderFloorRooms('centraleTermica', 'centraleTermicaRooms');
+        }
+
+        function renderFloorRooms(floorKey, containerId) {
+            try {
+                const container = document.getElementById(containerId);
+                if (!container) return;
+                
+                container.innerHTML = '';
+                
+                if (!rooms[floorKey]) return;
+                
+                rooms[floorKey].forEach(room => {
+                    const roomCard = createRoomCard(room);
+                    container.appendChild(roomCard);
+                });
+            } catch (error) {
+                console.error('Errore renderFloorRooms:', error);
+            }
+        }
+
+        function createRoomCard(room) {
+            const card = document.createElement('div');
+            card.className = `room-card ${room.status}`;
+            card.id = `room_${room.id}`;
+            
+            const statusText = {
+                'on': 'Acceso',
+                'off': 'Spento',
+                'error': 'Errore'
+            }[room.status] || 'Sconosciuto';
+            
+            card.innerHTML = `
+                <div class="room-header">
+                    <div class="room-name-status">
+                        <div class="room-name">${room.name}</div>
+                        <div class="fancoil-status ${room.status}">
+                            <span>●</span>
+                            <span>${statusText}</span>
+                        </div>
+                    </div>
+                    <button class="schedule-btn-header" onclick="requestWeeklySchedule('${room.id}')">
+                        📅 Orari Sett.
+                    </button>
+                </div>
+                
+                ${room.temperature !== null ? `
+                <div class="temperature-display">
+                    <span class="temp-value">${room.temperature}</span>
+                    <span class="temp-unit">°C</span>
+                    <div style="margin-left: auto; font-size: 0.8rem; color: #64748b;">
+                        Temp. attuale
+                    </div>
+                </div>
+                ` : ''}
+                
+                <div class="schedule-controls">
+                    <div class="date-time-row">
+                        <div class="control-group">
+                            <label>📅 Data</label>
+                            <input type="date" class="control-input" id="date_${room.id}" value="">
+                        </div>
+                        
+                        <div class="control-group">
+                            <label>🕐 Inizio</label>
+                            <select class="control-input time-select" id="startTime_${room.id}">
+                                <option value="">-- Sel --</option>
+                                ${generateTimeOptions()}
+                            </select>
+                        </div>
+                        
+                        <div class="control-group">
+                            <label>🕐 Fine</label>
+                            <select class="control-input time-select" id="endTime_${room.id}">
+                                <option value="">-- Sel --</option>
+                                ${generateTimeOptions()}
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <div class="action-controls">
+                        <div class="control-group">
+                            <label>🔄 Azione</label>
+                            <div class="action-selector">
+                                <label class="radio-option">
+                                    <input type="radio" name="action_${room.id}" value="on" checked>
+                                    <span class="radio-label">🟢 ON</span>
+                                </label>
+                                <label class="radio-option">
+                                    <input type="radio" name="action_${room.id}" value="off">
+                                    <span class="radio-label">🔴 OFF</span>
+                                </label>
+                            </div>
+                        </div>
+                        
+                        <div class="control-group">
+                            <label>&nbsp;</label>
+                            <button class="btn btn-primary" onclick="sendSchedule('${room.id}')">
+                                📤 Invia
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `;
+            
+            // Setup listeners
+            setTimeout(() => setupInputListeners(room.id), 100);
+            
+            return card;
+        }
+
+        // Richiedi orari settimanali
+        function requestWeeklySchedule(roomId) {
+            if (!MQTT_CONFIG.connected || !MQTT_CONFIG.client) {
+                showNotification('❌ MQTT non connesso', 'error');
+                return;
+            }
+
+            try {
+                const request = {
+                    roomId: roomId,
+                    timestamp: Date.now()
+                };
+
+                const message = new Paho.MQTT.Message(JSON.stringify(request));
+                message.destinationName = TOPICS.WEEKLY_REQUEST;
+                MQTT_CONFIG.client.send(message);
+
+                const room = findRoomById(roomId);
+                showNotification(`📡 Richiesta orari per ${room?.name || roomId}...`, 'info', 3000);
+                
+            } catch (error) {
+                console.error('Errore requestWeeklySchedule:', error);
+                showNotification('❌ Errore richiesta orari', 'error');
+            }
+        }
+
+        // Utility functions
+        function findRoomById(roomId) {
+            for (const floor in rooms) {
+                const room = rooms[floor].find(r => r.id === roomId);
+                if (room) return room;
+            }
+            return null;
+        }
+
+        function updateRoomCard(roomId, room) {
+            const card = document.getElementById(`room_${roomId}`);
+            if (card) {
+                card.className = `room-card ${room.status}`;
+                
+                const statusElement = card.querySelector('.fancoil-status');
+                let statusText = {
+                    'on': 'Acceso',
+                    'off': 'Spento',
+                    'error': 'Errore'
+                }[room.status] || 'Sconosciuto';
+                
+                // Aggiungi modalità al testo stato se disponibile
+                if (room.mode) {
+                    const modeText = {
+                        'manual': 'M',
+                        'auto': 'A',
+                        'undefined': 'X'
+                    }[room.mode] || '';
+                    
+                    if (modeText) {
+                        statusText += ` (${modeText})`;
+                    }
+                }
+                
+                statusElement.className = `fancoil-status ${room.status}`;
+                statusElement.innerHTML = `<span>●</span><span>${statusText}</span>`;
+                
+                // Aggiorna temperatura se presente
+                if (room.temperature !== null) {
+                    let tempContainer = card.querySelector('.temperature-display');
+                    
+                    // Se non esiste il container temperatura, crealo
+                    if (!tempContainer) {
+                        const scheduleControls = card.querySelector('.schedule-controls');
+                        tempContainer = document.createElement('div');
+                        tempContainer.className = 'temperature-display';
+                        tempContainer.innerHTML = `
+                            <span class="temp-value">${room.temperature.toFixed(1)}</span>
+                            <span class="temp-unit">°C</span>
+                            <div style="margin-left: auto; font-size: 0.8rem; color: #64748b;">
+                                Temp. attuale
+                            </div>
+                        `;
+                        card.insertBefore(tempContainer, scheduleControls);
+                    } else {
+                        // Aggiorna solo il valore
+                        const tempValue = tempContainer.querySelector('.temp-value');
+                        if (tempValue) {
+                            tempValue.textContent = room.temperature.toFixed(1);
+                        }
+                    }
+                }
+            }
+        }
+
+        function updateStatistics() {
+            updateFloorStats('pianoTerra', 'pt');
+            updateFloorStats('pianoInterrato', 'pi');
+            updateFloorStats('palestra', 'pa');
+            updateFloorStats('centraleTermica', 'ct');
+        }
+
+        function updateFloorStats(floorKey, prefix) {
+            const floorRooms = rooms[floorKey];
+            const total = floorRooms.length;
+            const active = floorRooms.filter(room => room.status === 'on').length;
+            
+            const roomsWithTemp = floorRooms.filter(room => room.temperature !== null);
+            const avgTemp = roomsWithTemp.length > 0 ? 
+                roomsWithTemp.reduce((sum, room) => sum + room.temperature, 0) / roomsWithTemp.length : 0;
+            
+            document.getElementById(`${prefix}Total`).textContent = total;
+            document.getElementById(`${prefix}Active`).textContent = active;
+            
+            if (roomsWithTemp.length > 0) {
+                document.getElementById(`${prefix}AvgTemp`).textContent = avgTemp.toFixed(1) + '°C';
+            } else {
+                document.getElementById(`${prefix}AvgTemp`).textContent = '--°C';
+            }
+        }
+
+        function showNotification(message, type = 'info', duration = 4000) {
+            try {
+                const notification = document.getElementById('notification');
+                if (!notification) return;
+                
+                notification.textContent = message;
+                notification.className = `notification ${type}`;
+                notification.classList.add('show');
+                
+                setTimeout(() => {
+                    notification.classList.remove('show');
+                }, duration);
+            } catch (error) {
+                console.error('Errore showNotification:', error);
+            }
+        }
+
+        // Toggle Console
+        function toggleConsole() {
+            consoleVisible = !consoleVisible;
+            consoleContainer.classList.toggle('show', consoleVisible);
+            consoleBtn.classList.toggle('active', consoleVisible);
+        }
+
+        // Inizializza dashboard al caricamento
+        document.addEventListener('DOMContentLoaded', function() {
+            try {
+                console.log('🚀 Caricamento Magalini Medica - Clima...');
+                
+                // Inizializza elementi console
+                consoleBody = document.getElementById('consoleBody');
+                consoleContainer = document.getElementById('consoleContainer');
+                consoleBtn = document.getElementById('consoleBtn');
+                
+                if (!consoleBody || !consoleContainer || !consoleBtn) {
+                    console.error('Errore: elementi console non trovati nel DOM');
+                    return;
+                }
+                
+                console.log('Console elementi trovati:', {
+                    body: !!consoleBody,
+                    container: !!consoleContainer,
+                    btn: !!consoleBtn
+                });
+                
+                // Setup event listeners per la console
+                consoleBtn.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    console.log('Console button clicked');
+                    toggleConsole();
+                });
+                
+                const closeBtn = document.getElementById('consoleClose');
+                if (closeBtn) {
+                    closeBtn.addEventListener('click', function() {
+                        consoleVisible = false;
+                        consoleContainer.classList.remove('show');
+                        consoleBtn.classList.remove('active');
+                    });
+                }
+                
+                const minimizeBtn = document.getElementById('consoleMinimize');
+                if (minimizeBtn) {
+                    minimizeBtn.addEventListener('click', function() {
+                        consoleVisible = false;
+                        consoleContainer.classList.remove('show');
+                        consoleBtn.classList.remove('active');
+                    });
+                }
+                
+                const clearBtn = document.getElementById('consoleClear');
+                if (clearBtn) {
+                    clearBtn.addEventListener('click', function() {
+                        if (consoleBody) {
+                            consoleBody.innerHTML = '';
+                            addConsoleLog('info', '🗑️ Console pulita');
+                        }
+                    });
+                }
+                
+                initializeDashboard();
+            } catch (error) {
+                console.error('Errore critico inizializzazione:', error);
+            }
+        });
+
+        // Gestione errori globali
+        window.addEventListener('error', function(event) {
+            console.error('Errore JavaScript:', event.error);
+        });
+
+        window.addEventListener('unhandledrejection', function(event) {
+            console.error('Promise rejection:', event.reason);
+        });
+    </script>
+</body>
+</html>
