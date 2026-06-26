@@ -1,0 +1,654 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>BiblioTeca — Catalogo della mia collezione</title>
+
+<!-- React standard (UMD) + Babel per il JSX, via CDN: nessun build necessario -->
+<script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+<script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+<style>
+  :root {
+    --bg: #f4f1ea;
+    --panel: #ffffff;
+    --ink: #2b2620;
+    --muted: #7a7164;
+    --line: #e3ddd0;
+    --accent: #b4502a;
+    --accent-2: #d98e3f;
+    --green: #4f7d4f;
+    --blue: #3f6fb4;
+    --amber: #c79a2e;
+    --shadow: 0 10px 30px rgba(43, 38, 32, .12);
+    --radius: 16px;
+  }
+  [data-theme="dark"] {
+    --bg: #1a1714;
+    --panel: #262019;
+    --ink: #f1e9da;
+    --muted: #a99e8c;
+    --line: #3a3128;
+    --accent: #e07a4a;
+    --accent-2: #e2a85c;
+    --shadow: 0 10px 30px rgba(0, 0, 0, .45);
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: 'Iowan Old Style', 'Palatino Linotype', Georgia, serif;
+    background: var(--bg);
+    color: var(--ink);
+    min-height: 100vh;
+    transition: background .3s, color .3s;
+  }
+  .wrap { max-width: 1280px; margin: 0 auto; padding: 24px 20px 80px; }
+
+  /* Header */
+  header.app {
+    display: flex; align-items: center; gap: 16px; flex-wrap: wrap;
+    margin-bottom: 22px;
+  }
+  .logo {
+    width: 54px; height: 54px; border-radius: 14px; flex: none;
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    display: grid; place-items: center; color: #fff; font-size: 28px;
+    box-shadow: var(--shadow);
+  }
+  .title h1 { font-size: 1.9rem; letter-spacing: .5px; }
+  .title p { color: var(--muted); font-size: .9rem; }
+  .spacer { flex: 1; }
+  button, .btn {
+    font-family: inherit; cursor: pointer; border: 1px solid var(--line);
+    background: var(--panel); color: var(--ink); padding: 9px 14px;
+    border-radius: 10px; font-size: .9rem; transition: .15s; display: inline-flex;
+    align-items: center; gap: 7px;
+  }
+  button:hover, .btn:hover { border-color: var(--accent); transform: translateY(-1px); }
+  button.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+  button.primary:hover { background: var(--accent-2); border-color: var(--accent-2); }
+  button.ghost { background: transparent; }
+  button.icon { padding: 9px 11px; }
+
+  /* Stats */
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 14px; margin-bottom: 22px; }
+  .stat {
+    background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius);
+    padding: 16px 18px; box-shadow: var(--shadow);
+  }
+  .stat .n { font-size: 1.8rem; font-weight: 700; }
+  .stat .l { color: var(--muted); font-size: .82rem; text-transform: uppercase; letter-spacing: .8px; }
+  .bar { height: 6px; border-radius: 4px; background: var(--line); margin-top: 10px; overflow: hidden; }
+  .bar > span { display: block; height: 100%; background: linear-gradient(90deg, var(--green), var(--blue)); }
+
+  /* Toolbar */
+  .toolbar {
+    display: flex; gap: 10px; flex-wrap: wrap; align-items: center;
+    background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius);
+    padding: 12px; margin-bottom: 20px; box-shadow: var(--shadow);
+  }
+  input, select, textarea {
+    font-family: inherit; font-size: .92rem; color: var(--ink); background: var(--bg);
+    border: 1px solid var(--line); border-radius: 10px; padding: 9px 12px; outline: none;
+  }
+  input:focus, select:focus, textarea:focus { border-color: var(--accent); }
+  .search { flex: 1; min-width: 200px; }
+  .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+  .seg button { border: none; border-radius: 0; background: transparent; }
+  .seg button.active { background: var(--accent); color: #fff; }
+
+  .chips { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 18px; }
+  .chip {
+    border: 1px solid var(--line); background: var(--panel); border-radius: 20px;
+    padding: 5px 13px; font-size: .82rem; cursor: pointer; transition: .15s;
+  }
+  .chip.active { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+
+  /* Grid view */
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 18px; }
+  .card {
+    background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius);
+    overflow: hidden; box-shadow: var(--shadow); transition: .2s; cursor: pointer;
+    display: flex; flex-direction: column;
+  }
+  .card:hover { transform: translateY(-4px); box-shadow: 0 16px 40px rgba(43,38,32,.2); }
+  .cover {
+    height: 200px; display: grid; place-items: center; padding: 16px; position: relative;
+    color: #fff; text-align: center;
+  }
+  .cover .ct { font-weight: 700; font-size: 1.05rem; line-height: 1.25; text-shadow: 0 1px 3px rgba(0,0,0,.35); }
+  .cover .ca { font-size: .82rem; opacity: .9; margin-top: 6px; }
+  .cover .spine { position: absolute; left: 0; top: 0; bottom: 0; width: 8px; background: rgba(0,0,0,.22); }
+  .badge {
+    position: absolute; top: 10px; right: 10px; font-size: .68rem; padding: 3px 8px;
+    border-radius: 20px; background: rgba(255,255,255,.92); color: #2b2620; font-weight: 700;
+  }
+  .meta { padding: 12px 14px; }
+  .meta .g { color: var(--muted); font-size: .78rem; text-transform: uppercase; letter-spacing: .5px; }
+  .stars { color: var(--amber); letter-spacing: 2px; font-size: .95rem; }
+  .meta .row { display: flex; justify-content: space-between; align-items: center; margin-top: 6px; }
+
+  /* Shelf view */
+  .shelf-wrap { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 22px; box-shadow: var(--shadow); }
+  .shelf { display: flex; gap: 4px; flex-wrap: wrap; align-items: flex-end; padding-bottom: 14px; border-bottom: 10px solid #8a6a47; border-radius: 0 0 6px 6px; }
+  .book-spine {
+    width: 42px; border-radius: 3px 3px 0 0; color: #fff; cursor: pointer; position: relative;
+    display: flex; align-items: center; justify-content: center; padding: 10px 4px;
+    box-shadow: inset -6px 0 8px rgba(0,0,0,.25); transition: .15s;
+  }
+  .book-spine:hover { transform: translateY(-8px); }
+  .book-spine span {
+    writing-mode: vertical-rl; transform: rotate(180deg); font-size: .72rem; font-weight: 600;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-height: 100%;
+    text-shadow: 0 1px 2px rgba(0,0,0,.4);
+  }
+
+  /* List view */
+  .list { display: flex; flex-direction: column; gap: 8px; }
+  .lrow {
+    display: grid; grid-template-columns: 6px 1fr auto auto auto; gap: 14px; align-items: center;
+    background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 12px 16px;
+    box-shadow: var(--shadow); cursor: pointer; transition: .15s;
+  }
+  .lrow:hover { border-color: var(--accent); }
+  .lrow .swatch { width: 6px; height: 38px; border-radius: 4px; }
+  .lrow .lt { font-weight: 700; }
+  .lrow .la { color: var(--muted); font-size: .85rem; }
+
+  .empty { text-align: center; padding: 70px 20px; color: var(--muted); }
+  .empty .big { font-size: 3rem; margin-bottom: 12px; }
+
+  /* Modal */
+  .overlay { position: fixed; inset: 0; background: rgba(20,16,12,.55); backdrop-filter: blur(3px); display: grid; place-items: center; padding: 20px; z-index: 50; }
+  .modal { background: var(--panel); border-radius: 20px; width: 100%; max-width: 560px; max-height: 92vh; overflow: auto; box-shadow: var(--shadow); border: 1px solid var(--line); }
+  .modal header { display: flex; align-items: center; padding: 18px 22px; border-bottom: 1px solid var(--line); }
+  .modal header h2 { font-size: 1.3rem; }
+  .modal .body { padding: 22px; }
+  .field { margin-bottom: 16px; }
+  .field label { display: block; font-size: .82rem; color: var(--muted); margin-bottom: 6px; text-transform: uppercase; letter-spacing: .5px; }
+  .field input, .field select, .field textarea { width: 100%; }
+  .field textarea { min-height: 80px; resize: vertical; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .rate { display: flex; gap: 6px; font-size: 1.6rem; color: var(--line); }
+  .rate span { cursor: pointer; transition: .1s; }
+  .rate span.on { color: var(--amber); }
+  .swatches { display: flex; gap: 8px; flex-wrap: wrap; }
+  .swatches .s { width: 30px; height: 30px; border-radius: 8px; cursor: pointer; border: 3px solid transparent; }
+  .swatches .s.on { border-color: var(--ink); }
+  .modal footer { display: flex; gap: 10px; justify-content: flex-end; padding: 16px 22px; border-top: 1px solid var(--line); }
+
+  /* Detail */
+  .detail-cover { height: 220px; border-radius: 14px; display: grid; place-items: center; color: #fff; text-align: center; padding: 20px; margin-bottom: 18px; position: relative; }
+  .kv { display: grid; grid-template-columns: 120px 1fr; gap: 8px 14px; margin-bottom: 16px; }
+  .kv dt { color: var(--muted); font-size: .85rem; }
+  .kv dd { font-size: .95rem; }
+  .notes { background: var(--bg); border: 1px solid var(--line); border-radius: 12px; padding: 14px; font-size: .92rem; line-height: 1.55; white-space: pre-wrap; }
+
+  footer.app { text-align: center; color: var(--muted); font-size: .82rem; margin-top: 40px; }
+  .hidden { display: none; }
+  @media (max-width: 560px) { .two { grid-template-columns: 1fr; } .kv { grid-template-columns: 90px 1fr; } }
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script type="text/babel">
+const { useState, useEffect, useMemo, useRef } = React;
+
+/* ---------- Costanti ---------- */
+const STORAGE_KEY = "bibliotecaCollezione.v1";
+const STATUSES = [
+  { id: "letto",      label: "Letto",         color: "var(--green)" },
+  { id: "in-lettura", label: "In lettura",    color: "var(--blue)"  },
+  { id: "da-leggere", label: "Da leggere",    color: "var(--amber)" },
+];
+const COLORS = ["#b4502a","#3f6fb4","#4f7d4f","#8a4f9e","#c79a2e","#2b6f70","#9e4f63","#5a5048","#a8642e","#3d3a8c"];
+const GENRES = ["Romanzo","Saggio","Fantascienza","Fantasy","Giallo","Storia","Biografia","Poesia","Filosofia","Scienza","Arte","Altro"];
+
+/* Dati di esempio iniziali */
+const SEED = [
+  { id:"s1", title:"Il nome della rosa", author:"Umberto Eco", genre:"Romanzo", year:1980, pages:512, rating:5, status:"letto", color:"#5a5048", isbn:"9788845292866", notes:"Giallo medievale magistrale." },
+  { id:"s2", title:"Sapiens", author:"Yuval Noah Harari", genre:"Saggio", year:2011, pages:512, rating:4, status:"letto", color:"#c79a2e", isbn:"", notes:"Da rileggere." },
+  { id:"s3", title:"Dune", author:"Frank Herbert", genre:"Fantascienza", year:1965, pages:688, rating:5, status:"in-lettura", color:"#a8642e", isbn:"", notes:"" },
+  { id:"s4", title:"La coscienza di Zeno", author:"Italo Svevo", genre:"Romanzo", year:1923, pages:448, rating:0, status:"da-leggere", color:"#2b6f70", isbn:"", notes:"Consigliato da Marco." },
+];
+
+/* ---------- Persistenza ---------- */
+function loadBooks() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) return JSON.parse(raw);
+  } catch (e) {}
+  return SEED;
+}
+
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const stars = (n) => "★".repeat(n) + "☆".repeat(5 - n);
+
+/* ---------- App ---------- */
+function App() {
+  const [books, setBooks] = useState(loadBooks);
+  const [theme, setTheme] = useState(() => localStorage.getItem("bibliotecaTheme") || "light");
+  const [query, setQuery] = useState("");
+  const [view, setView] = useState("grid");
+  const [statusFilter, setStatusFilter] = useState("tutti");
+  const [genreFilter, setGenreFilter] = useState("tutti");
+  const [sort, setSort] = useState("recenti");
+  const [editing, setEditing] = useState(null);   // libro in modifica o {} per nuovo
+  const [detail, setDetail] = useState(null);      // libro aperto in dettaglio
+  const fileRef = useRef(null);
+
+  useEffect(() => { localStorage.setItem(STORAGE_KEY, JSON.stringify(books)); }, [books]);
+  useEffect(() => {
+    document.documentElement.setAttribute("data-theme", theme);
+    localStorage.setItem("bibliotecaTheme", theme);
+  }, [theme]);
+
+  /* CRUD */
+  const saveBook = (data) => {
+    setBooks((prev) =>
+      data.id && prev.some((b) => b.id === data.id)
+        ? prev.map((b) => (b.id === data.id ? data : b))
+        : [{ ...data, id: data.id || uid() }, ...prev]
+    );
+    setEditing(null);
+  };
+  const removeBook = (id) => {
+    setBooks((prev) => prev.filter((b) => b.id !== id));
+    setDetail(null);
+  };
+
+  /* Filtri + ordinamento */
+  const genresInUse = useMemo(
+    () => Array.from(new Set(books.map((b) => b.genre).filter(Boolean))).sort(),
+    [books]
+  );
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    let r = books.filter((b) => {
+      const matchQ = !q || [b.title, b.author, b.genre, b.isbn, b.notes]
+        .some((v) => (v || "").toLowerCase().includes(q));
+      const matchS = statusFilter === "tutti" || b.status === statusFilter;
+      const matchG = genreFilter === "tutti" || b.genre === genreFilter;
+      return matchQ && matchS && matchG;
+    });
+    const cmp = {
+      recenti: () => 0,
+      titolo: (a, b) => a.title.localeCompare(b.title),
+      autore: (a, b) => (a.author || "").localeCompare(b.author || ""),
+      anno: (a, b) => (b.year || 0) - (a.year || 0),
+      voto: (a, b) => (b.rating || 0) - (a.rating || 0),
+    }[sort];
+    return sort === "recenti" ? r : [...r].sort(cmp);
+  }, [books, query, statusFilter, genreFilter, sort]);
+
+  /* Statistiche */
+  const stats = useMemo(() => {
+    const total = books.length;
+    const read = books.filter((b) => b.status === "letto").length;
+    const reading = books.filter((b) => b.status === "in-lettura").length;
+    const pages = books.filter((b) => b.status === "letto").reduce((s, b) => s + (+b.pages || 0), 0);
+    const rated = books.filter((b) => b.rating > 0);
+    const avg = rated.length ? (rated.reduce((s, b) => s + b.rating, 0) / rated.length).toFixed(1) : "–";
+    return { total, read, reading, pages, avg, pct: total ? Math.round((read / total) * 100) : 0 };
+  }, [books]);
+
+  /* Import / Export */
+  const exportJSON = () => {
+    const blob = new Blob([JSON.stringify(books, null, 2)], { type: "application/json" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "collezione-libri.json";
+    a.click();
+    URL.revokeObjectURL(a.href);
+  };
+  const importJSON = (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const data = JSON.parse(reader.result);
+        if (Array.isArray(data)) {
+          setBooks(data.map((b) => ({ ...b, id: b.id || uid() })));
+        } else alert("File non valido.");
+      } catch { alert("Impossibile leggere il file."); }
+    };
+    reader.readAsText(file);
+    e.target.value = "";
+  };
+
+  return (
+    <div className="wrap">
+      <header className="app">
+        <div className="logo">📚</div>
+        <div className="title">
+          <h1>BiblioTeca</h1>
+          <p>Il catalogo dinamico della mia collezione</p>
+        </div>
+        <div className="spacer" />
+        <button className="icon" title="Cambia tema" onClick={() => setTheme(theme === "light" ? "dark" : "light")}>
+          {theme === "light" ? "🌙" : "☀️"}
+        </button>
+        <button className="ghost" onClick={exportJSON}>⬇ Esporta</button>
+        <button className="ghost" onClick={() => fileRef.current.click()}>⬆ Importa</button>
+        <input ref={fileRef} type="file" accept="application/json" className="hidden" onChange={importJSON} />
+        <button className="primary" onClick={() => setEditing({})}>＋ Aggiungi libro</button>
+      </header>
+
+      {/* Statistiche */}
+      <section className="stats">
+        <div className="stat"><div className="l">Totale volumi</div><div className="n">{stats.total}</div></div>
+        <div className="stat">
+          <div className="l">Letti</div><div className="n">{stats.read}</div>
+          <div className="bar"><span style={{ width: stats.pct + "%" }} /></div>
+        </div>
+        <div className="stat"><div className="l">In lettura</div><div className="n">{stats.reading}</div></div>
+        <div className="stat"><div className="l">Pagine lette</div><div className="n">{stats.pages.toLocaleString("it-IT")}</div></div>
+        <div className="stat"><div className="l">Voto medio</div><div className="n">{stats.avg} <span style={{color:"var(--amber)",fontSize:"1rem"}}>★</span></div></div>
+      </section>
+
+      {/* Toolbar */}
+      <div className="toolbar">
+        <input
+          className="search"
+          placeholder="🔍  Cerca per titolo, autore, genere, ISBN, note…"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+        />
+        <select value={sort} onChange={(e) => setSort(e.target.value)}>
+          <option value="recenti">Ordina: aggiunti di recente</option>
+          <option value="titolo">Ordina: titolo (A–Z)</option>
+          <option value="autore">Ordina: autore (A–Z)</option>
+          <option value="anno">Ordina: anno (recente)</option>
+          <option value="voto">Ordina: voto (alto)</option>
+        </select>
+        <select value={genreFilter} onChange={(e) => setGenreFilter(e.target.value)}>
+          <option value="tutti">Tutti i generi</option>
+          {genresInUse.map((g) => <option key={g} value={g}>{g}</option>)}
+        </select>
+        <div className="seg">
+          <button className={view === "grid" ? "active" : ""} onClick={() => setView("grid")} title="Griglia">▦</button>
+          <button className={view === "shelf" ? "active" : ""} onClick={() => setView("shelf")} title="Scaffale">▤</button>
+          <button className={view === "list" ? "active" : ""} onClick={() => setView("list")} title="Elenco">☰</button>
+        </div>
+      </div>
+
+      {/* Filtri stato */}
+      <div className="chips">
+        <span className={"chip" + (statusFilter === "tutti" ? " active" : "")} onClick={() => setStatusFilter("tutti")}>
+          Tutti ({books.length})
+        </span>
+        {STATUSES.map((s) => {
+          const c = books.filter((b) => b.status === s.id).length;
+          return (
+            <span key={s.id} className={"chip" + (statusFilter === s.id ? " active" : "")} onClick={() => setStatusFilter(s.id)}>
+              {s.label} ({c})
+            </span>
+          );
+        })}
+      </div>
+
+      {/* Contenuto */}
+      {filtered.length === 0 ? (
+        <div className="empty">
+          <div className="big">🪶</div>
+          <p>Nessun libro corrisponde ai criteri.</p>
+          <p style={{ marginTop: 10 }}>
+            <button className="primary" onClick={() => setEditing({})}>Aggiungi il primo libro</button>
+          </p>
+        </div>
+      ) : view === "grid" ? (
+        <GridView books={filtered} onOpen={setDetail} />
+      ) : view === "shelf" ? (
+        <ShelfView books={filtered} onOpen={setDetail} />
+      ) : (
+        <ListView books={filtered} onOpen={setDetail} />
+      )}
+
+      <footer className="app">
+        {books.length} volumi catalogati · dati salvati nel tuo browser · BiblioTeca, app React standard
+      </footer>
+
+      {editing && (
+        <BookForm book={editing} onSave={saveBook} onClose={() => setEditing(null)} />
+      )}
+      {detail && (
+        <BookDetail
+          book={detail}
+          onClose={() => setDetail(null)}
+          onEdit={() => { setEditing(detail); setDetail(null); }}
+          onDelete={() => removeBook(detail.id)}
+        />
+      )}
+    </div>
+  );
+}
+
+/* ---------- Viste ---------- */
+function statusOf(id) { return STATUSES.find((s) => s.id === id) || STATUSES[2]; }
+
+function GridView({ books, onOpen }) {
+  return (
+    <div className="grid">
+      {books.map((b) => (
+        <div key={b.id} className="card" onClick={() => onOpen(b)}>
+          <div className="cover" style={{ background: `linear-gradient(135deg, ${b.color}, ${b.color}cc)` }}>
+            <div className="spine" />
+            <span className="badge" style={{ color: statusOf(b.status).color }}>{statusOf(b.status).label}</span>
+            <div>
+              <div className="ct">{b.title}</div>
+              <div className="ca">{b.author}</div>
+            </div>
+          </div>
+          <div className="meta">
+            <div className="g">{b.genre || "—"}{b.year ? " · " + b.year : ""}</div>
+            <div className="row">
+              <span className="stars">{stars(b.rating || 0)}</span>
+              <span style={{ color: "var(--muted)", fontSize: ".8rem" }}>{b.pages ? b.pages + " pp." : ""}</span>
+            </div>
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function ShelfView({ books, onOpen }) {
+  // altezza variabile per simulare dorsi reali
+  return (
+    <div className="shelf-wrap">
+      <div className="shelf">
+        {books.map((b) => {
+          const h = 150 + ((b.pages || 200) % 90);
+          return (
+            <div
+              key={b.id}
+              className="book-spine"
+              style={{ height: h, background: `linear-gradient(90deg, ${b.color}, ${b.color}dd)` }}
+              title={`${b.title} — ${b.author}`}
+              onClick={() => onOpen(b)}
+            >
+              <span>{b.title}</span>
+            </div>
+          );
+        })}
+      </div>
+      <p style={{ color: "var(--muted)", fontSize: ".82rem", marginTop: 14 }}>
+        Clicca su un dorso per aprire la scheda del libro.
+      </p>
+    </div>
+  );
+}
+
+function ListView({ books, onOpen }) {
+  return (
+    <div className="list">
+      {books.map((b) => (
+        <div key={b.id} className="lrow" onClick={() => onOpen(b)}>
+          <div className="swatch" style={{ background: b.color }} />
+          <div>
+            <div className="lt">{b.title}</div>
+            <div className="la">{b.author}{b.genre ? " · " + b.genre : ""}</div>
+          </div>
+          <span className="stars">{stars(b.rating || 0)}</span>
+          <span style={{ color: "var(--muted)", fontSize: ".85rem" }}>{b.year || ""}</span>
+          <span style={{ color: statusOf(b.status).color, fontWeight: 700, fontSize: ".82rem" }}>
+            {statusOf(b.status).label}
+          </span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/* ---------- Form (aggiungi / modifica) ---------- */
+function BookForm({ book, onSave, onClose }) {
+  const [f, setF] = useState({
+    id: book.id || null,
+    title: book.title || "",
+    author: book.author || "",
+    genre: book.genre || "Romanzo",
+    year: book.year || "",
+    pages: book.pages || "",
+    rating: book.rating || 0,
+    status: book.status || "da-leggere",
+    color: book.color || COLORS[0],
+    isbn: book.isbn || "",
+    notes: book.notes || "",
+  });
+  const set = (k, v) => setF((s) => ({ ...s, [k]: v }));
+
+  const submit = () => {
+    if (!f.title.trim()) { alert("Il titolo è obbligatorio."); return; }
+    onSave({
+      ...f,
+      title: f.title.trim(),
+      author: f.author.trim(),
+      year: f.year ? +f.year : "",
+      pages: f.pages ? +f.pages : "",
+      rating: +f.rating,
+    });
+  };
+
+  return (
+    <div className="overlay" onClick={onClose}>
+      <div className="modal" onClick={(e) => e.stopPropagation()}>
+        <header>
+          <h2>{f.id ? "Modifica libro" : "Nuovo libro"}</h2>
+          <div className="spacer" style={{ flex: 1 }} />
+          <button className="icon ghost" onClick={onClose}>✕</button>
+        </header>
+        <div className="body">
+          <div className="field">
+            <label>Titolo *</label>
+            <input value={f.title} autoFocus onChange={(e) => set("title", e.target.value)} placeholder="Es. Il nome della rosa" />
+          </div>
+          <div className="field">
+            <label>Autore</label>
+            <input value={f.author} onChange={(e) => set("author", e.target.value)} placeholder="Es. Umberto Eco" />
+          </div>
+          <div className="two">
+            <div className="field">
+              <label>Genere</label>
+              <select value={f.genre} onChange={(e) => set("genre", e.target.value)}>
+                {GENRES.map((g) => <option key={g} value={g}>{g}</option>)}
+              </select>
+            </div>
+            <div className="field">
+              <label>Stato</label>
+              <select value={f.status} onChange={(e) => set("status", e.target.value)}>
+                {STATUSES.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}
+              </select>
+            </div>
+          </div>
+          <div className="two">
+            <div className="field">
+              <label>Anno</label>
+              <input type="number" value={f.year} onChange={(e) => set("year", e.target.value)} placeholder="1980" />
+            </div>
+            <div className="field">
+              <label>Pagine</label>
+              <input type="number" value={f.pages} onChange={(e) => set("pages", e.target.value)} placeholder="512" />
+            </div>
+          </div>
+          <div className="field">
+            <label>ISBN</label>
+            <input value={f.isbn} onChange={(e) => set("isbn", e.target.value)} placeholder="978…" />
+          </div>
+          <div className="field">
+            <label>Valutazione</label>
+            <div className="rate">
+              {[1, 2, 3, 4, 5].map((n) => (
+                <span key={n} className={n <= f.rating ? "on" : ""}
+                  onClick={() => set("rating", n === f.rating ? 0 : n)}>★</span>
+              ))}
+            </div>
+          </div>
+          <div className="field">
+            <label>Colore copertina</label>
+            <div className="swatches">
+              {COLORS.map((c) => (
+                <div key={c} className={"s" + (f.color === c ? " on" : "")}
+                  style={{ background: c }} onClick={() => set("color", c)} />
+              ))}
+            </div>
+          </div>
+          <div className="field">
+            <label>Note</label>
+            <textarea value={f.notes} onChange={(e) => set("notes", e.target.value)} placeholder="Annotazioni, citazioni, da chi è consigliato…" />
+          </div>
+        </div>
+        <footer>
+          <button className="ghost" onClick={onClose}>Annulla</button>
+          <button className="primary" onClick={submit}>{f.id ? "Salva modifiche" : "Aggiungi alla collezione"}</button>
+        </footer>
+      </div>
+    </div>
+  );
+}
+
+/* ---------- Dettaglio ---------- */
+function BookDetail({ book, onClose, onEdit, onDelete }) {
+  const s = statusOf(book.status);
+  return (
+    <div className="overlay" onClick={onClose}>
+      <div className="modal" onClick={(e) => e.stopPropagation()}>
+        <header>
+          <h2>Scheda libro</h2>
+          <div className="spacer" style={{ flex: 1 }} />
+          <button className="icon ghost" onClick={onClose}>✕</button>
+        </header>
+        <div className="body">
+          <div className="detail-cover" style={{ background: `linear-gradient(135deg, ${book.color}, ${book.color}bb)` }}>
+            <div>
+              <div style={{ fontSize: "1.4rem", fontWeight: 700, textShadow: "0 1px 3px rgba(0,0,0,.4)" }}>{book.title}</div>
+              <div style={{ opacity: .9, marginTop: 6 }}>{book.author}</div>
+              <div className="stars" style={{ marginTop: 10, color: "#ffd86b" }}>{stars(book.rating || 0)}</div>
+            </div>
+          </div>
+          <dl className="kv">
+            <dt>Genere</dt><dd>{book.genre || "—"}</dd>
+            <dt>Anno</dt><dd>{book.year || "—"}</dd>
+            <dt>Pagine</dt><dd>{book.pages || "—"}</dd>
+            <dt>Stato</dt><dd style={{ color: s.color, fontWeight: 700 }}>{s.label}</dd>
+            <dt>ISBN</dt><dd>{book.isbn || "—"}</dd>
+          </dl>
+          {book.notes && <div className="notes">{book.notes}</div>}
+        </div>
+        <footer>
+          <button className="ghost" onClick={() => { if (confirm(`Eliminare "${book.title}" dalla collezione?`)) onDelete(); }}>
+            🗑 Elimina
+          </button>
+          <button className="primary" onClick={onEdit}>✎ Modifica</button>
+        </footer>
+      </div>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+</script>
+</body>
+</html>
